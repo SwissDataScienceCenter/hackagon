@@ -150,7 +150,7 @@ describe("CapabilitiesPanel", () => {
       await fireEvent.click(box("Participants can vote"))
 
       expect(status()).toHaveTextContent(
-        "Unsaved changes, marked below: Open registration on, Participants can vote off",
+        "Unsaved changes: Open registration on, Participants can vote off",
       )
       expect(button("Save")).toBeEnabled()
     })

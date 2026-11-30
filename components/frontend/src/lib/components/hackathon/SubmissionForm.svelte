@@ -1,8 +1,7 @@
 <script lang="ts">
     import { enhance } from '$app/forms';
-    import { beforeNavigate, goto } from '$app/navigation';
-    import ConfirmDialog from '$lib/components/layout/ConfirmDialog.svelte';
     import MarkdownEditor from '$lib/components/forms/MarkdownEditor.svelte';
+    import SaveBar from '$lib/components/forms/SaveBar.svelte';
     import { isHttpsUrl } from '$lib/utils/url';
 
     // Structural, not the server's `SubmissionEntry`: that type lives behind
@@ -81,58 +80,16 @@
             .filter((label) => label !== false)
             .join(', '),
     );
-    const dirty = $derived(summary !== '');
 
     let pending = $state(false);
-    let confirmDialog: ReturnType<typeof ConfirmDialog>;
+    let saveBar: ReturnType<typeof SaveBar>;
 
     function discard() {
         repositoryUrl = baseline.repositoryUrl;
         attachmentFolderUrl = baseline.attachmentFolderUrl;
         description = baseline.description;
     }
-
-    // Same guard as the capabilities panel and Manage Teams. A link inside the
-    // app leaves without unloading the page, so `beforeunload` below never
-    // hears of it; closing or reloading the tab gets the browser's own prompt
-    // instead, which no page can replace.
-    //
-    // The guard cannot wait for an answer, so it always cancels, asks, and on a
-    // "yes" goes where the participant was heading, with `leaving` set so it
-    // does not ask twice.
-    let leaving = false;
-
-    beforeNavigate((navigation) => {
-        if (leaving || !dirty || navigation.type === 'leave') return;
-        const target = navigation.to?.url;
-        navigation.cancel();
-        if (!target) return;
-
-        void confirmDialog
-            .ask({
-                title: 'Leave without saving?',
-                message: `You have unsaved changes: ${summary}. They are lost if you leave.`,
-                confirmLabel: 'Leave without saving',
-                danger: true,
-            })
-            .then((leave) => {
-                if (!leave) return;
-                leaving = true;
-                // Another site cannot be reached through the router.
-                if (navigation.willUnload) window.location.href = target.href;
-                // eslint-disable-next-line svelte/no-navigation-without-resolve -- the URL SvelteKit was already navigating to, resolved by whatever link started it
-                else void goto(target);
-            });
-    });
 </script>
-
-<svelte:window
-    onbeforeunload={(e) => {
-        if (dirty && !leaving) e.preventDefault();
-    }}
-/>
-
-<ConfirmDialog bind:this={confirmDialog} />
 
 <form
     method="POST"
@@ -144,7 +101,7 @@
             // A save that went through redirects to the read view. The fields
             // still differ from the entry this page was loaded with, so the
             // guard would take that for leaving with unsaved changes.
-            if (result.type === 'redirect') leaving = true;
+            if (result.type === 'redirect') saveBar.release();
             // Not reset: a reset would put back the values the page was
             // loaded with, not what the team typed.
             await update({ reset: false });
@@ -155,42 +112,17 @@
     <input type="hidden" name="teamId" value={teamId} />
     <input type="hidden" name="projectId" value={projectId} />
 
-    <!-- Quiet while everything is saved; warning-colored as soon as anything is
-         not, the same color as the fields that changed — as on the capabilities
-         panel. -->
-    <div
-        class="flex flex-wrap items-center gap-3 rounded-card border px-3 py-2 text-xs
-               {dirty ? 'border-warning bg-warning/10' : 'border-line bg-raised'}"
-        role="status"
-    >
-        <span class="flex-1 {dirty ? 'text-warning-ink' : 'text-ink-3'}">
-            {#if pending}
-                Saving…
-            {:else if dirty}
-                Unsaved changes: {summary}
-            {:else if saved}
+    <!-- Solid Save, the page's one solid accent: saving is what it is for. -->
+    <SaveBar bind:this={saveBar} {summary} {pending} error={message} onDiscard={discard}>
+        {#snippet idle()}
+            {#if saved}
                 No unsaved changes · last saved {formatDate(saved.updatedAt)}{#if saved.updatedBy}
                     by {saved.updatedBy}{/if}
             {:else}
                 Not submitted yet
             {/if}
-        </span>
-        {#if message && !pending}
-            <span class="text-danger-ink" role="alert">{message}</span>
-        {/if}
-        <button
-            type="button"
-            class="btn btn-sm btn-ghost"
-            disabled={pending || !dirty}
-            onclick={discard}
-        >
-            Discard
-        </button>
-        <!-- The one solid accent: saving is what this page is for. -->
-        <button type="submit" class="btn btn-sm btn-solid" disabled={pending || !dirty}>
-            Save
-        </button>
-    </div>
+        {/snippet}
+    </SaveBar>
 
     <!-- None is required on its own; the action refuses only a save with all
          three empty. Each field is tinted while it differs from what is saved;
