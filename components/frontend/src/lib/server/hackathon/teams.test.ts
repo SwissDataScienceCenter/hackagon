@@ -1,7 +1,71 @@
 import { describe, it, expect } from "vitest"
-import { listVisibleTeams } from "./teams"
+import { listPublishedTeams, listVisibleTeams, teamsPublished } from "./teams"
 import type { TeamServiceClient } from "$lib/server/grpc/generated/hackathon/team_service"
+import { Capability } from "$lib/server/grpc/generated/hackathon/entities/capability"
+import type { HackathonState } from "$lib/server/grpc/generated/hackathon/entities/hackathon_state"
 import { ClientError, Status } from "nice-grpc-common"
+
+/** A state with `View teams` switched as given and nothing else on. */
+function viewTeams(enabled: boolean): HackathonState {
+  return {
+    capabilities: [{ capability: Capability.CAPABILITY_VIEW_TEAMS, enabled }],
+  } as unknown as HackathonState
+}
+
+describe("teamsPublished", () => {
+  it("is true while View teams is on", () => {
+    expect(teamsPublished(viewTeams(true))).toBe(true)
+  })
+
+  it("is false while it is off", () => {
+    expect(teamsPublished(viewTeams(false))).toBe(false)
+  })
+
+  // No state row: nothing can be switched on, so nothing is published.
+  it("is false without a state", () => {
+    expect(teamsPublished(undefined)).toBe(false)
+  })
+})
+
+// The owner case is the one this exists for: an owner's `List` succeeds whatever
+// the switch says, so the helper must not ask while the switch is off.
+describe("listPublishedTeams", () => {
+  it("returns undefined without asking while View teams is off", async () => {
+    let asked = false
+    const result = await listPublishedTeams(
+      client(async () => {
+        asked = true
+        return { teams: [{ id: "t1" }] }
+      }),
+      { id: "h1", state: viewTeams(false) },
+    )
+
+    expect(result).toBeUndefined()
+    expect(asked).toBe(false)
+  })
+
+  it("returns the teams while View teams is on", async () => {
+    const teams = [{ id: "t1" }]
+    expect(
+      await listPublishedTeams(
+        client(async () => ({ teams })),
+        { id: "h1", state: viewTeams(true) },
+      ),
+    ).toEqual(teams)
+  })
+
+  // On, but this viewer's grant has not caught up: still "not published".
+  it("returns undefined when the read is refused while on", async () => {
+    expect(
+      await listPublishedTeams(
+        client(async () => {
+          throw refusal(Status.PERMISSION_DENIED)
+        }),
+        { id: "h1", state: viewTeams(true) },
+      ),
+    ).toBeUndefined()
+  })
+})
 
 /** A client whose `list` does whatever the test says. Nothing else is called. */
 function client(list: () => unknown): TeamServiceClient {

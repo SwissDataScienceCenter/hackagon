@@ -4,6 +4,7 @@ import { Capability } from "$lib/server/grpc/generated/hackathon/entities/capabi
 import { GlobalRole } from "$lib/server/grpc/generated/user/entities/global_role"
 import { mayViewResults } from "$lib/server/hackathon/capabilities"
 import { enabledCapabilities } from "$lib/server/hackathon/phaseForm"
+import { teamsPublished } from "$lib/server/hackathon/teams"
 import {
   ballotSubmissions,
   categoryView,
@@ -36,12 +37,17 @@ export const load: PageServerLoad = async (event) => {
     }
   }
 
-  const submissions = await ballotSubmissions(
-    team,
-    event.params.id,
-    new Map(hackathon.projects.map((p) => [p.id, p.title])),
-    event.locals.platformUser?.id,
-  )
+  // Not asked while assignments are unpublished, the same as the booth: an
+  // owner may read teams regardless, and this page shows them what a
+  // participant sees.
+  const submissions = teamsPublished(hackathon.state)
+    ? await ballotSubmissions(
+        team,
+        event.params.id,
+        new Map(hackathon.projects.map((p) => [p.id, p.title])),
+        event.locals.platformUser?.id,
+      )
+    : []
   const byId = submissionLookup(submissions)
 
   // Every category, including ranked and jury ones the booth cannot cast a

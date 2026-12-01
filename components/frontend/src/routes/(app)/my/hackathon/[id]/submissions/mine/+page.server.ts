@@ -10,7 +10,7 @@ import {
 } from "$lib/server/hackathon/submissionForm"
 import { submissionEntry } from "$lib/server/hackathon/submissions"
 import { submissionView } from "$lib/server/hackathon/submissionView"
-import { listVisibleTeams } from "$lib/server/hackathon/teams"
+import { listPublishedTeams } from "$lib/server/hackathon/teams"
 import { fail, redirect } from "@sveltejs/kit"
 import { ClientError, Status } from "nice-grpc-common"
 
@@ -37,7 +37,7 @@ export const load: PageServerLoad = async (event) => {
   // see `TODO(backend: submissions-need-view-teams)` below. Refusing loudly
   // would be a 500 on a core participant page, so the page renders and says
   // what is missing.
-  const visibleTeams = await listVisibleTeams(team, event.params.id)
+  const visibleTeams = await listPublishedTeams(team, hackathon)
 
   // Every team the viewer is on, not just the first — nothing stops a
   // participant from being assigned to more than one team in one hackathon, and

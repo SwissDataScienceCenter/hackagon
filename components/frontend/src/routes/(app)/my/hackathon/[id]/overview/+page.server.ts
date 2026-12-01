@@ -2,7 +2,7 @@ import type { PageServerLoad } from "./$types"
 import { requireGrpc } from "$lib/server/grpc/client"
 import { Capability } from "$lib/server/grpc/generated/hackathon/entities/capability"
 import { ProjectStatus } from "$lib/server/grpc/generated/hackathon/entities/project_status"
-import { listVisibleTeams } from "$lib/server/hackathon/teams"
+import { listPublishedTeams } from "$lib/server/hackathon/teams"
 import { mayPreferProjects } from "$lib/server/hackathon/capabilities"
 import { projectStatusLabel } from "$lib/utils/projectStatus"
 import { GlobalRole } from "$lib/server/grpc/generated/user/entities/global_role"
@@ -28,18 +28,19 @@ export const load: PageServerLoad = async (event) => {
     count: approved.filter((p) => p.trackId === t.id).length,
   }))
 
-  // `listVisibleTeams` rather than `team.list` directly. `TeamService.List`
+  // `listPublishedTeams` rather than `team.list` directly. `TeamService.List`
   // requires `team:read`, and a member holds that only while
   // `CAPABILITY_VIEW_TEAMS` is switched on — off in every hackathon until an
   // organiser publishes assignments, which is the steady state of a newly
-  // created one. An owner holds the grant unconditionally, so the bare call
-  // here only ever failed for members, and it turned that refusal into a 500 on
-  // the first page a member lands on.
+  // created one. A bare call turned that refusal into a 500 on the first page a
+  // member lands on. An owner holds the grant unconditionally, so going by the
+  // switch is also what keeps this page what a participant sees: "not
+  // published", not "you are not on a team yet".
   //
   // `undefined` (not published) is kept distinct from `[]` (published, nobody
   // assigned): the card must not tell someone they are on no team when it has
   // simply not been told.
-  const visibleTeams = await listVisibleTeams(team, event.params.id)
+  const visibleTeams = await listPublishedTeams(team, hackathon)
   const teams = visibleTeams ?? []
 
   // The first team the viewer is on. Nothing stops a participant from being on
