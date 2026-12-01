@@ -120,9 +120,10 @@ export interface HackathonPageRef {
  * `teamCount` gates the third, and now carries both meanings at once. It used to
  * be purely "has the page anything on it yet", because `TeamService.List` asked
  * only for `hackathon:read`; it now asks for `team:read`, which a member holds
- * only while `CAPABILITY_VIEW_TEAMS` is on. So the caller counts what it is
- * *allowed* to see (`listVisibleTeams`), and zero covers both "no teams yet" and
- * "assignments not published" — two states that want the same nav either way.
+ * only while `CAPABILITY_VIEW_TEAMS` is on. An owner holds it regardless, so
+ * the caller counts only while the capability is on: what a participant would
+ * be allowed to see. Zero covers both "no teams yet" and "assignments not
+ * published", two states that want the same nav for every viewer.
  * Zero is the honest default, the same way `manageNav` treats `trackCount`.
  *
  * `myProjectCount` and `proposalsOpen` gate My projects, either one enough.

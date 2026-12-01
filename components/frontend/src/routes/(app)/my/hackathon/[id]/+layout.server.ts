@@ -88,36 +88,44 @@ export const load: LayoutServerLoad = async (event) => {
   // count, and there is no cheaper existence check. Drop this call and read the
   // count off `hackathon.get` once it is there.
   //
-  // Two ways to end up with no entry, and only one of them is a problem.
-  // `listVisibleTeams` answers `undefined` when the viewer may not see team
-  // assignments — a member with `CAPABILITY_VIEW_TEAMS` off, which is every
-  // hackathon until an organiser publishes — and that is the entry being
-  // correctly withheld rather than a failure to log about on every request in
-  // the subtree. A genuine failure still degrades to no entry rather than no
-  // hackathon, and still says so: the alternative offers a link whose page would
-  // fail the same way.
+  // Gated on `CAPABILITY_VIEW_TEAMS` before asking at all, because the member
+  // nav shows everyone — owner included — what a participant sees. The
+  // permission alone cannot say that: a participant holds `team:read` only while
+  // the capability is on, but an owner holds it unconditionally, so an owner's
+  // list came back full and offered Teams before assignments were published.
+  // Off, both counts stay zero for every viewer, and no call is made.
+  //
+  // With the capability on, `listVisibleTeams` can still answer `undefined` —
+  // a participant whose grant has not caught up — and that is the entry being
+  // withheld, not a failure to log about on every request in the subtree. A
+  // genuine failure still degrades to no entry rather than no hackathon, and
+  // still says so: the alternative offers a link whose page would fail the same
+  // way.
   //
   // The viewer's own teams come off the same list, for the Our submission
-  // entry, so that entry costs no call of its own.
+  // entry, so that entry costs no call of its own — and follows the same gate.
+  //
+  // Resolved here rather than in the sidebar because `enabledCapabilities` reads
+  // generated types and is server-only. Besides Teams, it decides whether the
+  // participant Voting entry is in the nav at all — see `memberNav`.
+  const caps = enabledCapabilities(result.hackathon.state)
   let teamCount = 0
   let myTeamCount = 0
-  try {
-    const teams = (await listVisibleTeams(team, event.params.id)) ?? []
-    teamCount = teams.length
-    myTeamCount = teams.filter((t) =>
-      t.members.some((m) => m.id === platformUserId),
-    ).length
-  } catch (err) {
-    event.locals.logger.warn(
-      { err },
-      "LAYOUT: team list failed, rendering the hackathon nav without the Teams entry",
-    )
+  if (caps.includes(Capability.CAPABILITY_VIEW_TEAMS)) {
+    try {
+      const teams = (await listVisibleTeams(team, event.params.id)) ?? []
+      teamCount = teams.length
+      myTeamCount = teams.filter((t) =>
+        t.members.some((m) => m.id === platformUserId),
+      ).length
+    } catch (err) {
+      event.locals.logger.warn(
+        { err },
+        "LAYOUT: team list failed, rendering the hackathon nav without the Teams entry",
+      )
+    }
   }
 
-  // Resolved here rather than in the sidebar because `enabledCapabilities` reads
-  // generated types and is server-only. It decides whether the participant
-  // Voting entry is in the nav at all — see `memberNav`.
-  const caps = enabledCapabilities(result.hackathon.state)
   const votingEnabled = caps.includes(Capability.CAPABILITY_VOTE)
   // Its own switch, not implied by voting — an organiser closes voting, checks
   // the tally, then publishes.
