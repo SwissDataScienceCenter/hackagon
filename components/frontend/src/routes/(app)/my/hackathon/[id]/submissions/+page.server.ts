@@ -6,6 +6,7 @@ import { mayCreateSubmissions } from "$lib/server/hackathon/capabilities"
 import { namesByUserId } from "$lib/server/hackathon/membership"
 import { enabledCapabilities } from "$lib/server/hackathon/phaseForm"
 import { teamEntries } from "$lib/server/hackathon/submissions"
+import { teamsPublished } from "$lib/server/hackathon/teams"
 import { markdownExcerpt } from "$lib/utils/markdown"
 import { PROJECT_EXCERPT_CHARS } from "$lib/utils/projectExcerpt"
 
@@ -27,11 +28,15 @@ export const load: PageServerLoad = async (event) => {
     GlobalRole.GLOBAL_ROLE_ADMIN,
   )
 
-  const rows = await teamEntries(
-    team,
-    hackathon.id,
-    namesByUserId(hackathon.members, hackathon.owners),
-  )
+  // Not asked at all while assignments are unpublished, so an owner — who may
+  // read teams regardless — sees the same empty page a participant does.
+  const rows = teamsPublished(hackathon.state)
+    ? await teamEntries(
+        team,
+        hackathon.id,
+        namesByUserId(hackathon.members, hackathon.owners),
+      )
+    : undefined
   const projects = new Map(hackathon.projects.map((p) => [p.id, p]))
 
   // Only what the row shows leaves the server: an excerpt, not the

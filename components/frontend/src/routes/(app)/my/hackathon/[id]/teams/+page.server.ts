@@ -1,5 +1,6 @@
 import type { PageServerLoad } from "./$types"
 import { requireGrpc } from "$lib/server/grpc/client"
+import { teamsPublished } from "$lib/server/hackathon/teams"
 import { error } from "@sveltejs/kit"
 import { ClientError, Status } from "nice-grpc-common"
 
@@ -10,8 +11,10 @@ import { ClientError, Status } from "nice-grpc-common"
  * hackathon-scoped `team:read` (`team_service.go:59`), which a member holds only
  * while `CAPABILITY_VIEW_TEAMS` is on and an owner holds unconditionally
  * (`rbac.go:209`). It asked only for `hackathon:read` until that capability
- * landed. An organiser therefore sees this before participants do; renaming,
- * deleting and assigning people still live on `teams/manage`.
+ * landed. The page goes by the capability itself, not the permission, so an
+ * owner is refused exactly when a participant is: this is Participant View, and
+ * an organiser's own list — with renaming, deleting and assigning — is
+ * `teams/manage`.
  *
  * The refusal below stays a 403 for now, which is the weaker answer: unpublished
  * assignments are a normal state of a hackathon rather than a permission the
@@ -35,6 +38,10 @@ import { ClientError, Status } from "nice-grpc-common"
 export const load: PageServerLoad = async (event) => {
   const { hackathon } = await event.parent()
   const { team } = requireGrpc(event.locals.grpc)
+
+  if (!teamsPublished(hackathon.state)) {
+    error(403, "Team assignments have not been published in this hackathon.")
+  }
 
   let teams
   try {

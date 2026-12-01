@@ -56,12 +56,18 @@ export const load: PageServerLoad = async (event) => {
   // from the ballot itself, since `SubmitVote` refuses a vote on your own team.
   // `ballotSubmissions` reads these through `TeamService.Get`; see the TODO there
   // for why that RPC and not `ListSubmissions`.
-  const submissions = await ballotSubmissions(
-    team,
-    event.params.id,
-    new Map(hackathon.projects.map((p) => [p.id, p.title])),
-    platformUserId,
-  )
+  //
+  // Not asked while assignments are unpublished: a participant's read is refused
+  // then, but an owner's is not, and the booth shows an owner what a
+  // participant sees.
+  const submissions = teamsPublished
+    ? await ballotSubmissions(
+        team,
+        event.params.id,
+        new Map(hackathon.projects.map((p) => [p.id, p.title])),
+        platformUserId,
+      )
+    : []
 
   // Only what can be cast here: ranked and jury categories are filtered rather
   // than shown-and-refused — see `votableInBooth`.

@@ -1,5 +1,8 @@
+import { Capability } from "$lib/server/grpc/generated/hackathon/entities/capability"
+import type { HackathonState } from "$lib/server/grpc/generated/hackathon/entities/hackathon_state"
 import type { Team } from "$lib/server/grpc/generated/hackathon/entities/team"
 import type { TeamServiceClient } from "$lib/server/grpc/generated/hackathon/team_service"
+import { enabledCapabilities } from "./phaseForm"
 import { error } from "@sveltejs/kit"
 import { ClientError, Status } from "nice-grpc-common"
 
@@ -50,6 +53,36 @@ export async function listVisibleTeams(
     }
     throw e
   }
+}
+
+/**
+ * Whether team assignments are published: `CAPABILITY_VIEW_TEAMS` is on.
+ *
+ * What a participant page asks, rather than whether the viewer may read teams.
+ * The permission differs by role — an owner holds `team:read` unconditionally —
+ * but Participant View shows an owner exactly what a participant sees, so it
+ * goes by the switch. Manage pages keep the owner's full view and do not ask.
+ */
+export function teamsPublished(state: HackathonState | undefined): boolean {
+  return enabledCapabilities(state).includes(Capability.CAPABILITY_VIEW_TEAMS)
+}
+
+/**
+ * Every team in the hackathon as a participant sees them: `undefined` while
+ * assignments are not published, for every viewer, owner included — and then
+ * without asking the backend at all. Published, the same three outcomes as
+ * `listVisibleTeams`.
+ *
+ * For participant pages only. A Manage page wants `listVisibleTeams`, which
+ * gives an owner the teams before they are published.
+ */
+export async function listPublishedTeams(
+  team: TeamServiceClient,
+  hackathon: { id: string; state?: HackathonState },
+): Promise<Team[] | undefined> {
+  if (!teamsPublished(hackathon.state)) return undefined
+
+  return listVisibleTeams(team, hackathon.id)
 }
 
 /**

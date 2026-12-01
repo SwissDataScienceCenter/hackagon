@@ -31,6 +31,10 @@ written while it was being built. See [RELEASING.md](RELEASING.md).
 - Owners no longer see `Teams` or `Our submission` in a hackathon's participant
   section while `See team assignments` is off. That section now shows them
   exactly what a participant sees.
+- The rest of `Participant View` now follows `See team assignments` for owners
+  too. While it is off, an owner sees what a participant sees on the `Teams`,
+  `Overview`, `Submissions`, `Our submission`, `Voting` and `Results` pages and
+  on participant profiles. The `Manage` pages still show owners every team.
 
 - A hackathon's start and end are now a date and a time in Zurich time, and the
   hackathon closes exactly then. Before, only a date could be picked, and the

@@ -7,7 +7,7 @@ import {
 } from "$lib/server/hackathon/registrationForm"
 import { HackathonRole } from "$lib/server/grpc/generated/hackathon/entities/hackathon_role"
 import { leaveHackathon } from "$lib/server/hackathon/leave"
-import { listVisibleTeams } from "$lib/server/hackathon/teams"
+import { listPublishedTeams } from "$lib/server/hackathon/teams"
 import {
   editRequestFor,
   failForLinks,
@@ -126,7 +126,8 @@ export const load: PageServerLoad = async (event) => {
   // gates on hackathon-scoped `team:read` (`team_service.go:59`), which a member
   // holds only while `CAPABILITY_VIEW_TEAMS` is on — it asked for
   // `hackathon:read` until that capability landed, so opening this page was once
-  // enough on its own.
+  // enough on its own. Through `listPublishedTeams`, so an owner — who holds
+  // `team:read` regardless — sees what a participant sees here too.
   //
   // **Three outcomes, not two.** Nothing here may say "not on a team yet" unless
   // that is actually known: it is a claim about this person, and neither a
@@ -138,7 +139,7 @@ export const load: PageServerLoad = async (event) => {
   let teamsPublished = true
   let teamsFailed = false
   try {
-    const all = await listVisibleTeams(team, event.params.id)
+    const all = await listPublishedTeams(team, hackathon)
     teamsPublished = all !== undefined
     teams = (all ?? [])
       .filter((t) => t.members.some((m) => m.id === user.id))
