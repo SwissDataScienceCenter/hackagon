@@ -1,6 +1,5 @@
 <script lang="ts">
     import { enhance } from '$app/forms';
-    import { beforeNavigate, goto } from '$app/navigation';
     import { resolve } from '$app/paths';
     import { tick } from 'svelte';
     import {
@@ -17,6 +16,7 @@
         Upload,
         X
     } from 'lucide-svelte';
+    import SaveBar from '$lib/components/forms/SaveBar.svelte';
     import ManageHubBackLink from '$lib/components/hackathon/ManageHubBackLink.svelte';
     import ConfirmDialog from '$lib/components/layout/ConfirmDialog.svelte';
     import InfoButton from '$lib/components/layout/InfoButton.svelte';
@@ -312,8 +312,8 @@
     let pending: boolean = $state(false);
 
     let saveForm: HTMLFormElement;
-    // Every question this page asks — replacing teams, deleting one, leaving
-    // with unsaved changes — goes through this one dialog.
+    // Replacing teams and deleting one ask here; leaving with unsaved changes
+    // asks in the save bar's own.
     let confirmDialog: ReturnType<typeof ConfirmDialog>;
     let savePayload: HTMLInputElement;
 
@@ -678,46 +678,7 @@
         );
         saveForm.requestSubmit();
     }
-
-    // A link inside the app leaves without unloading the page, so the window's
-    // `beforeunload` below never hears of it — and the workspace goes with the
-    // component, silently. Closing or reloading the tab (`leave`) is the
-    // browser's own prompt's job, which no page can replace.
-    //
-    // The guard cannot wait for an answer — it has to cancel or not right
-    // away — so it always cancels, asks, and on a "yes" goes where the
-    // organizer was heading, with `leaving` set so it does not ask twice.
-    let leaving = false;
-
-    beforeNavigate((navigation) => {
-        if (leaving || changes.total === 0 || navigation.type === 'leave') return;
-        const target = navigation.to?.url;
-        navigation.cancel();
-        if (!target) return;
-
-        void confirmDialog
-            .ask({
-                title: 'Leave without saving?',
-                message: `You have unsaved changes: ${changes.summary}. They are lost if you leave.`,
-                confirmLabel: 'Leave without saving',
-                danger: true
-            })
-            .then((leave) => {
-                if (!leave) return;
-                leaving = true;
-                // Another site cannot be reached through the router.
-                if (navigation.willUnload) window.location.href = target.href;
-                // eslint-disable-next-line svelte/no-navigation-without-resolve -- the URL SvelteKit was already navigating to, resolved by whatever link started it
-                else void goto(target);
-            });
-    });
 </script>
-
-<svelte:window
-    onbeforeunload={(e) => {
-        if (changes.total > 0) e.preventDefault();
-    }}
-/>
 
 <form
     method="POST"
@@ -856,58 +817,18 @@
         </div>
     </div>
 
-    <!-- Save lives here, always, and sticks below the nav bar (its `h-14` row
-         plus its 1px bottom border) so it stays in reach however far down
-         the projects the organizer has scrolled. Quiet while everything is
-         saved; warning-colored as soon as anything is not — unsaved is a
-         state, so warning rather than accent, and the same color marks what
-         changed on the page. A failed save's message is repeated here, where
-         it is in view. -->
-    <!-- The bar's tint is translucent, so it sticks inside a canvas-filled
-         wrapper: what scrolls underneath stays hidden, the tint reads the same
-         as on the unsaved cards, and the 2px above it keeps it off the nav bar
-         without a see-through slit. -->
-    <div
-        bind:offsetHeight={saveBarHeight}
-        class="sticky top-[calc(3.5rem+1px)] z-10 bg-canvas pt-0.5"
-    >
-        <div
-            class="flex flex-wrap items-center gap-3 rounded-card border px-3 py-2
-                   text-xs {changes.total > 0
-                ?'border-warning bg-warning/10'
-                : 'border-line bg-raised'}"
-            role="status"
-        >
-            <span class="flex-1 {changes.total > 0 ? 'text-warning-ink' : 'text-ink-3'}">
-                {#if pending}
-                    Saving…
-                {:else if changes.total > 0}
-                    Unsaved changes, marked on the page: {changes.summary}
-                {:else}
-                    No unsaved changes
-                {/if}
-            </span>
-            {#if form?.message && !pending}
-                <span class="text-danger-ink">{form.message}</span>
-            {/if}
-            <button
-                type="button"
-                class="btn btn-sm btn-ghost"
-                disabled={pending || changes.total === 0}
-                onclick={discard}
-            >
-                Discard
-            </button>
-            <button
-                type="button"
-                class="btn btn-sm btn-solid"
-                disabled={pending || changes.total === 0}
-                onclick={save}
-            >
-                Save
-            </button>
-        </div>
-    </div>
+    <!-- Save lives here, always, so it stays in reach however far down the
+         projects the organizer has scrolled. A failed save's message is
+         repeated here, where it is in view. Saved by hand: the form it submits
+         is the hidden one above, filled from the workspace. -->
+    <SaveBar
+        bind:height={saveBarHeight}
+        summary={changes.total > 0 ? changes.summary : ''}
+        {pending}
+        error={form?.message}
+        onDiscard={discard}
+        onSave={save}
+    />
 
     {#if locked}
         <div

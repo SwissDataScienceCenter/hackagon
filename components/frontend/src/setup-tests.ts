@@ -13,3 +13,12 @@ if (!configDir) {
 }
 
 setupLogger(true)
+
+// jsdom has no layout, and so no ResizeObserver, which Svelte's
+// `bind:offsetHeight` needs (the save bar reports its height). A component
+// test never reads a size, so an observer that never fires is enough.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}

@@ -1,8 +1,8 @@
 <script lang="ts">
     import { enhance } from '$app/forms';
-    import { beforeNavigate, goto } from '$app/navigation';
     import { resolve } from '$app/paths';
     import Lock from 'lucide-svelte/icons/lock';
+    import SaveBar from '$lib/components/forms/SaveBar.svelte';
     import MembershipBadge from '$lib/components/hackathon/MembershipBadge.svelte';
     import ProfileLinks from '$lib/components/hackathon/ProfileLinks.svelte';
     import ConfirmDialog from '$lib/components/layout/ConfirmDialog.svelte';
@@ -60,32 +60,6 @@
     let confirmDialog: ReturnType<typeof ConfirmDialog>;
     const grantsAdmin = $derived(draft === ADMIN_ROLE && !data.user.roles.includes(ADMIN_ROLE));
 
-    // Same leave guard as Settings: a link inside the app never fires
-    // `beforeunload`, so the router's navigation is cancelled, the question
-    // asked, and on a "yes" resumed — with `leaving` set so it doesn't ask twice.
-    let leaving = false;
-    beforeNavigate((navigation) => {
-        if (leaving || !dirty || navigation.type === 'leave') return;
-        const target = navigation.to?.url;
-        navigation.cancel();
-        if (!target) return;
-
-        void confirmDialog
-            .ask({
-                title: 'Leave without saving?',
-                message: `The platform role change (${summary}) is lost if you leave.`,
-                confirmLabel: 'Leave without saving',
-                danger: true,
-            })
-            .then((leave) => {
-                if (!leave) return;
-                leaving = true;
-                if (navigation.willUnload) window.location.href = target.href;
-                // eslint-disable-next-line svelte/no-navigation-without-resolve -- the URL SvelteKit was already navigating to, resolved by whatever link started it
-                else void goto(target);
-            });
-    });
-
     // Same format as the dashboard's rows, so a hackathon's dates read the same
     // wherever it is listed.
     function dates(h: HackathonEntry): string {
@@ -96,12 +70,6 @@
         return '—';
     }
 </script>
-
-<svelte:window
-    onbeforeunload={(e) => {
-        if (dirty && !leaving) e.preventDefault();
-    }}
-/>
 
 <ConfirmDialog bind:this={confirmDialog} />
 
@@ -193,43 +161,21 @@
                         Holds both roles. Choosing one removes the other.
                     </p>
                 {/if}
-                <!-- The Settings save bar: quiet while saved, warning-colored
-                     as soon as the select differs from the role held. -->
-                <div
-                    class="flex flex-wrap items-center gap-3 rounded-card border px-3 py-2 text-xs
-                           {dirty ? 'border-warning bg-warning/10' : 'border-line bg-raised'}"
-                    role="status"
+                <SaveBar
+                    {summary}
+                    {pending}
+                    error={form && !form.success ? form.message : undefined}
+                    onDiscard={() => (draft = current)}
+                    solid={false}
                 >
-                    <span class="flex-1 {dirty ? 'text-warning-ink' : 'text-ink-3'}">
-                        {#if pending}
-                            Saving…
-                        {:else if dirty}
-                            Unsaved change: {summary}
-                        {:else if form?.success}
+                    {#snippet idle()}
+                        {#if form?.success}
                             <span class="text-success-ink">{form.message}</span>
                         {:else}
                             No unsaved changes
                         {/if}
-                    </span>
-                    {#if form && !form.success && !pending}
-                        <span class="text-danger-ink" role="alert">{form.message}</span>
-                    {/if}
-                    <button
-                        type="button"
-                        class="btn btn-sm btn-ghost"
-                        disabled={pending || !dirty}
-                        onclick={() => (draft = current)}
-                    >
-                        Discard
-                    </button>
-                    <button
-                        type="submit"
-                        class="btn btn-sm btn-outline-accent"
-                        disabled={pending || !dirty}
-                    >
-                        Save
-                    </button>
-                </div>
+                    {/snippet}
+                </SaveBar>
             {/if}
         </form>
     </section>

@@ -1,8 +1,7 @@
 <script lang="ts">
     import { enhance } from '$app/forms';
-    import { beforeNavigate, goto } from '$app/navigation';
     import { resolve } from '$app/paths';
-    import ConfirmDialog from '$lib/components/layout/ConfirmDialog.svelte';
+    import SaveBar from '$lib/components/forms/SaveBar.svelte';
     import InfoButton from '$lib/components/layout/InfoButton.svelte';
     import { capabilityDescription, capabilityLabel } from '$lib/utils/phase';
 
@@ -200,7 +199,6 @@
     );
 
     const changed = $derived(capabilities.filter((c) => draft[c.value] !== c.enabled));
-    const dirty = $derived(changed.length > 0);
 
     const switchLabels = $derived(
         new Map(
@@ -218,53 +216,11 @@
     );
 
     let pending = $state(false);
-    let confirmDialog: ReturnType<typeof ConfirmDialog>;
 
     function discard() {
         draft = Object.fromEntries(capabilities.map((c) => [c.value, c.enabled]));
     }
-
-    // Same guard as Manage Teams. A link inside the app leaves without
-    // unloading the page, so `beforeunload` below never hears of it; closing or
-    // reloading the tab — and the phase buttons above, which are plain form
-    // posts — get the browser's own prompt instead, which no page can replace.
-    //
-    // The guard cannot wait for an answer, so it always cancels, asks, and on a
-    // "yes" goes where the organizer was heading, with `leaving` set so it does
-    // not ask twice.
-    let leaving = false;
-
-    beforeNavigate((navigation) => {
-        if (leaving || !dirty || navigation.type === 'leave') return;
-        const target = navigation.to?.url;
-        navigation.cancel();
-        if (!target) return;
-
-        void confirmDialog
-            .ask({
-                title: 'Leave without saving?',
-                message: `You have unsaved changes: ${summary}. They are lost if you leave.`,
-                confirmLabel: 'Leave without saving',
-                danger: true,
-            })
-            .then((leave) => {
-                if (!leave) return;
-                leaving = true;
-                // Another site cannot be reached through the router.
-                if (navigation.willUnload) window.location.href = target.href;
-                // eslint-disable-next-line svelte/no-navigation-without-resolve -- the URL SvelteKit was already navigating to, resolved by whatever link started it
-                else void goto(target);
-            });
-    });
 </script>
-
-<svelte:window
-    onbeforeunload={(e) => {
-        if (dirty && !leaving) e.preventDefault();
-    }}
-/>
-
-<ConfirmDialog bind:this={confirmDialog} />
 
 {#snippet toggle(capability: Capability, label: string, description?: string)}
     <!-- A locked switch is disabled, and so submits nothing — right, since it is
@@ -339,50 +295,27 @@
                 <InfoButton topic="settings-capabilities" title="What participants can do" />
             </div>
 
-            <!-- Save lives here, and sticks below the nav bar (its `h-14` row plus
-                 its 1px border) for as long as the guide is on screen, as on
-                 Manage Teams. Quiet while everything is saved; warning-colored as
-                 soon as anything is not, the same color as the rows that changed.
-                 The wrapper is the card's own surface, so what scrolls underneath
-                 stays hidden. Outline rather than solid: the solid button on this
-                 page moves the phase marker. -->
-            <div class="sticky top-[calc(3.5rem+1px)] z-10 bg-surface pt-0.5">
-                <div
-                    class="flex flex-wrap items-center gap-3 rounded-card border px-3 py-2 text-xs
-                           {dirty ? 'border-warning bg-warning/10' : 'border-line bg-raised'}"
-                    role="status"
-                >
-                    <span class="flex-1 {dirty ? 'text-warning-ink' : 'text-ink-3'}">
-                        {#if pending}
-                            Saving…
-                        {:else if dirty}
-                            Unsaved changes, marked below: {summary}
-                        {:else if saved && !message}
-                            <span class="text-success-ink">Saved.</span>
-                        {:else}
-                            No unsaved changes
-                        {/if}
-                    </span>
-                    {#if message && !pending}
-                        <span class="text-danger-ink" role="alert">{message}</span>
+            <!-- On the card's own surface, so what scrolls underneath stays
+                 hidden. Outline rather than solid: the solid button on this page
+                 moves the phase marker. Those phase buttons are plain form posts,
+                 so with switches unsaved they get the browser's own prompt rather
+                 than the bar's dialog. -->
+            <SaveBar
+                {summary}
+                {pending}
+                error={message}
+                onDiscard={discard}
+                solid={false}
+                background="surface"
+            >
+                {#snippet idle()}
+                    {#if saved && !message}
+                        <span class="text-success-ink">Saved.</span>
+                    {:else}
+                        No unsaved changes
                     {/if}
-                    <button
-                        type="button"
-                        class="btn btn-sm btn-ghost"
-                        disabled={pending || !dirty}
-                        onclick={discard}
-                    >
-                        Discard
-                    </button>
-                    <button
-                        type="submit"
-                        class="btn btn-sm btn-outline-accent"
-                        disabled={pending || !dirty}
-                    >
-                        Save
-                    </button>
-                </div>
-            </div>
+                {/snippet}
+            </SaveBar>
 
             <fieldset
                 class="m-0 border-0 p-0"
