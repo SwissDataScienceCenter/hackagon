@@ -28,6 +28,10 @@ written while it was being built. See [RELEASING.md](RELEASING.md).
 
 ### Fixed
 
+- Owners no longer see `Teams` or `Our submission` in a hackathon's participant
+  section while `See team assignments` is off. That section now shows them
+  exactly what a participant sees.
+
 - A hackathon's start and end are now a date and a time in Zurich time, and the
   hackathon closes exactly then. Before, only a date could be picked, and the
   hackathon closed at 01:00 on its last day: nobody could join, invite links
