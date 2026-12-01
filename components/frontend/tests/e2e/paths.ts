@@ -10,7 +10,7 @@ export const outDir = path.resolve(
  * The logins from the dev Keycloak realm that the tests sign in as. What each
  * one can see is set by the seed — see components/backend/cmd/seed/README.md.
  */
-export const users = ["alice", "bob"] as const
+export const users = ["alice", "bob", "hackagon-admin"] as const
 export type User = (typeof users)[number]
 
 export const password = "aliceandbob"
