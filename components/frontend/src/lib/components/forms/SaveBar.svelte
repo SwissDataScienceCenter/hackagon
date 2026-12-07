@@ -2,8 +2,11 @@
      names what Save would write, Discard puts everything back, and leaving with
      unsaved changes asks first (`LeaveGuard`).
 
-     Sticks below the nav bar (its `h-14` row plus its 1px border) for as long
-     as its container is on screen, so Save stays in reach on a long form.
+     Sticks below the bars stuck to the top of the window for as long as its
+     container is on screen, so Save stays in reach on a long form. Inside a
+     hackathon that is the nav bar and the breadcrumb, which the layout sums
+     up as `--sticky-top`; elsewhere just the nav bar (its `h-14` row plus its
+     1px border).
      Quiet while everything is saved; warning-colored as soon as anything is
      not. Unsaved is a state, so warning rather than accent, and the page tints
      the fields that changed in the same color. The tint is translucent, so the
@@ -66,7 +69,7 @@
 
 <div
     bind:offsetHeight={height}
-    class="sticky top-[calc(3.5rem+1px)] z-10 pt-0.5
+    class="sticky top-[var(--sticky-top,calc(3.5rem+1px))] z-10 pt-0.5
            {background === 'surface' ? 'bg-surface' : 'bg-canvas'}"
 >
     <div

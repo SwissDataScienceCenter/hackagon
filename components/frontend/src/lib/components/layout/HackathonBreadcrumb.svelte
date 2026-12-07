@@ -5,6 +5,7 @@
         hackathonName,
         isPrivate = false,
         section,
+        height = $bindable(0),
     }: {
         hackathonName: string;
         isPrivate?: boolean;
@@ -14,6 +15,8 @@
          * hackathon.
          */
         section?: string;
+        /** The bar's height, for anything that sticks below it. */
+        height?: number;
     } = $props();
 </script>
 
@@ -36,9 +39,11 @@
 
   Sticky under the 3.5rem header from md, the same offset the sidebar uses. Not
   on a phone, whose header is taller and where the screen is too short to give
-  a line to it permanently.
+  a line to it permanently. Its height is measured so the layout can tell
+  everything that sticks inside a page where this bar ends.
 -->
 <nav
+    bind:offsetHeight={height}
     aria-label="Breadcrumb"
     class="border-b border-line bg-surface px-4 py-2 sm:px-10 md:sticky md:top-14 md:z-20
            md:px-20"
