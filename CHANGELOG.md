@@ -29,6 +29,9 @@ written while it was being built. See [RELEASING.md](RELEASING.md).
 - A hackathon's logo now appears only as its icon in the hackathon lists. The
   hackathon's public page, the preview on `Manage Public Page` and the `About`
   page no longer show it as a large picture.
+- `Manage Public Page` saves like `Manage Teams`. A bar at the top lists what
+  you changed and offers `Save` and `Discard`, and you are asked before leaving
+  with unsaved changes. Saving keeps you on the page.
 
 ### Fixed
 

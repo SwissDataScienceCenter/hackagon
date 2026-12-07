@@ -3,7 +3,7 @@ import { requireGrpc } from "$lib/server/grpc/client"
 import { Visibility } from "$lib/server/grpc/generated/hackathon/entities/visibility"
 import { readEventDateTime } from "$lib/utils/eventTime"
 import { canEditHackathon } from "$lib/utils/hackathonRole"
-import { error, fail, redirect } from "@sveltejs/kit"
+import { error, fail } from "@sveltejs/kit"
 import { ClientError, Status } from "nice-grpc-common"
 
 // `data.hackathon` reaches the page through the `[id]` layout's own load —
@@ -87,8 +87,7 @@ export const actions: Actions = {
       throw e
     }
 
-    // Back to the page the form is reached from, so a saved edit lands where the
-    // rest of the hackathon's settings are rather than out on the dashboard.
-    redirect(303, `/my/hackathon/${event.params.id}/manage`)
+    // Stays on the page: the load re-runs, the fields reset to what is now
+    // saved and the save bar goes quiet, as it does on Manage Teams.
   },
 }

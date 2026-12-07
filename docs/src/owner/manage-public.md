@@ -18,8 +18,10 @@ The hackathon as everyone outside it sees it. It shows:
   {guilabel}`Visibility`: public or private.
 - Private hackathons are reached through [Invitations](manage-invites.md).
 - Dates can be changed but not removed once set.
-- Click {guilabel}`Save changes` to save and return to
-  [Settings](manage-settings.md).
+- Nothing is stored until you click {guilabel}`Save`. Click {guilabel}`Discard`
+  to drop your changes.
+- The bar at the top lists the fields you changed. Changed fields are tinted.
+- You stay on the page after saving.
 
 ## The preview
 
