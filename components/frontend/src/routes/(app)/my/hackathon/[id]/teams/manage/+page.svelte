@@ -373,6 +373,17 @@
     let currentId: string | null = $state(null);
     /** The sticky save bar's height, so the search row can stick below it. */
     let saveBarHeight = $state(0);
+    /** The sticky search row's height, so Unassigned can stick below it. */
+    let searchRowHeight = $state(0);
+    /**
+     * Where the Unassigned column sticks: below the hackathon's own bars
+     * (`--sticky-top`, from the layout), the save bar and the search row, with
+     * a little air. At 1rem it slid under all three, so on the lower teams its
+     * first people were out of reach and scrolling up moved the whole page.
+     */
+    const poolTop = $derived(
+        `calc(var(--sticky-top) + ${saveBarHeight + searchRowHeight}px + 0.5rem)`
+    );
 
     /** Every matching person's name, cut into marked and unmarked pieces. */
     const searchHits = $derived.by(() => {
@@ -1148,12 +1159,14 @@
          Esc clears. Right above what it searches, and sticky just below the
          save bar — the browser keeps the field being typed in on screen, so
          a field left behind would pull every jump back up to itself. The
-         offset is the bar's measured height, which grows when it wraps.
+         offset is where the hackathon's own bars end (`--sticky-top`) plus the
+         save bar's measured height, which grows when it wraps.
          `text` rather than `search`, whose own clear button only some
          browsers draw and would sit beside ours. -->
     <div
+        bind:offsetHeight={searchRowHeight}
         class="sticky z-10 -my-2 flex flex-wrap items-center gap-1.5 bg-canvas py-2"
-        style:top="calc(3.5rem + 1px + {saveBarHeight}px)"
+        style:top="calc(var(--sticky-top) + {saveBarHeight}px)"
     >
         <div class="relative w-56">
             <Search
@@ -1362,8 +1375,9 @@
             ondragover={(e) => dragOver(e, POOL)}
             ondragleave={() => dragLeave(POOL)}
             ondrop={(e) => drop(e, POOL)}
-            class="card card-raised flex max-h-[calc(100vh-8rem)] flex-col gap-3 p-3 lg:sticky
-                   lg:top-4"
+            class="card card-raised flex flex-col gap-3 p-3 lg:sticky"
+            style:top={poolTop}
+            style:max-height="calc(100vh - {poolTop} - 1rem)"
             class:border-accent={dropTarget === POOL}
         >
             <div class="flex items-center gap-1">
@@ -1400,8 +1414,10 @@
                 <p class="m-0 text-xs text-ink-3">Every confirmed participant is on a team.</p>
             {:else}
                 <!-- `scroll-visible`: a hundred people overflow this column,
-                     and a scrollbar macOS hides until hover hides that too. -->
-                <div class="scroll-visible flex min-h-0 flex-col gap-1 pr-1">
+                     and a scrollbar macOS hides until hover hides that too.
+                     `overscroll-contain`: reaching either end of the list stops
+                     there instead of scrolling the page behind it. -->
+                <div class="scroll-visible flex min-h-0 flex-col gap-1 overscroll-contain pr-1">
                     {#if filtering && pool.matching.length === 0}
                         <p class="m-0 text-xs text-ink-3">
                             Nobody unassigned matches these filters.

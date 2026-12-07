@@ -32,6 +32,13 @@ written while it was being built. See [RELEASING.md](RELEASING.md).
 
 ### Fixed
 
+- On `Manage Teams`, the `Unassigned` column now stays fully in view below the
+  save bar and `Find a person…` while you work on the lower teams. Scrolling it
+  to its first or last person no longer scrolls the page.
+- Inside a hackathon, the save bar on `Manage Teams`, `Settings` and the
+  submission form no longer hides behind the hackathon's name bar when you
+  scroll.
+
 - Owners no longer see `Teams` or `Our submission` in a hackathon's participant
   section while `See team assignments` is off. That section now shows them
   exactly what a participant sees.

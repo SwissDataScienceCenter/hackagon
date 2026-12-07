@@ -107,6 +107,9 @@
         isPrivate: isPrivate(hackathon.visibility),
     } satisfies HackathonNavInput);
 
+    /** The breadcrumb's height, for `--sticky-top` below. */
+    let crumbHeight = $state(0);
+
     // The entry the sidebar lights, found the way the sidebar finds it — one
     // `activeNavId` across both sections — so the breadcrumb's last part and
     // the highlighted row are always the same entry.
@@ -122,11 +125,22 @@
     <HackathonSidebar {...navInput} />
 
     <!-- min-w-0 so a wide child (a table, a code block) shrinks inside the column
-         instead of pushing the sidebar off screen. -->
-    <div class="min-w-0 flex-1">
+         instead of pushing the sidebar off screen.
+
+         `--sticky-top` is where the bars stuck to the top of the window end,
+         so whatever a page sticks (the save bar, Manage Teams' search row and
+         Unassigned column) lands below them instead of sliding underneath:
+         the header and its 1px border, and from md, where the breadcrumb sticks
+         too, the header and the breadcrumb. -->
+    <div
+        class="min-w-0 flex-1 [--sticky-top:calc(3.5rem+1px)]
+               md:[--sticky-top:calc(3.5rem+var(--crumb-height))]"
+        style:--crumb-height="{crumbHeight}px"
+    >
         <!-- First in the column, so it is there whatever state the sidebar is
              in — open, folded to its rail, or shut on a phone. -->
         <HackathonBreadcrumb
+            bind:height={crumbHeight}
             hackathonName={hackathon.name}
             isPrivate={navInput.isPrivate}
             section={currentNav?.label}
