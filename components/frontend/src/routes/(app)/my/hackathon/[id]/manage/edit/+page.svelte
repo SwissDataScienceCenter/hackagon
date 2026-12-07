@@ -46,9 +46,8 @@
   the right the page itself, rendered from what is currently typed.
 
   The preview is `PublicHackathonView` — the same component the public route
-  renders, not a mock-up of it. That is the point of the screen. A picture whose
-  shape nobody can predict from the URL they pasted is exactly the thing a
-  hand-built preview gets wrong, and it would get it wrong quietly.
+  renders, not a mock-up of it. That is the point of the screen: a hand-built
+  preview drifts from the page it imitates, and it drifts quietly.
 
   Side by side from xl up, where there is room for both; stacked below it. The
   preview is `inert`, so nothing in it can be clicked from here — a working Join
@@ -189,7 +188,6 @@
                     id={hackathon.id}
                     name={draft.name}
                     description={draft.description}
-                    logo={draft.logo}
                     startsAt={fromDateInputValue(draft.startsAt)}
                     endsAt={fromDateInputValue(draft.endsAt)}
                     status={hackathon.status}

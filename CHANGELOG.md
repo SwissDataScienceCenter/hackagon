@@ -26,6 +26,10 @@ written while it was being built. See [RELEASING.md](RELEASING.md).
 
 ### Changed
 
+- A hackathon's logo now appears only as its icon in the hackathon lists. The
+  hackathon's public page, the preview on `Manage Public Page` and the `About`
+  page no longer show it as a large picture.
+
 ### Fixed
 
 - Owners no longer see `Teams` or `Our submission` in a hackathon's participant
