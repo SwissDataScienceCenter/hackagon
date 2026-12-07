@@ -22,8 +22,10 @@ export const load: LayoutServerLoad = async (event) => {
   // Global roles come from casbin via WhoAmI, already on locals — no extra RPC.
   const roles = event.locals.platformUser?.roles ?? []
 
+  // No `session` here: the root layout supplies it, re-read on every page
+  // change. This load does not re-run on navigation, so a copy returned here
+  // would override that fresh session with the one from the first page load.
   return {
-    session: event.locals.session,
     // The raw set as well as the two flags: the flags answer "may they?" and
     // gate what is offered, while the dashboard shows the roles themselves as
     // badges and would otherwise have to translate booleans back into a list —
