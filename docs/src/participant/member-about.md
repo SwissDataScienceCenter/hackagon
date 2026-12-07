@@ -16,7 +16,7 @@ It might also show:
 
 ## Your hackathon
 
-- The hackathon's name and picture, if the owners added one.
+- The hackathon's name.
 - Start and end date, and how many participants it has.
 - Whether you are registered or on the waitlist.
 

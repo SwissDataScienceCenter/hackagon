@@ -10,7 +10,6 @@
         id,
         name,
         description,
-        logo,
         startsAt,
         endsAt,
         status,
@@ -23,7 +22,6 @@
         id: string;
         name: string;
         description: string;
-        logo?: string;
         startsAt?: Date;
         endsAt?: Date;
         /** Raw HackathonStatus number, as the loader returns it. */
@@ -56,15 +54,12 @@
 
   The public route renders this, and so does the organiser's Public page editor.
   That is the whole point: a preview built from its own markup looks right on the
-  day it is written and lies by the end of the month, and the lie is worst
-  exactly where it matters — the picture, whose shape nobody can predict from the
-  URL they pasted.
+  day it is written and lies by the end of the month.
 -->
 <div inert={preview}>
     <HackathonHero
         title={name}
         {dates}
-        imageUrl={logo}
         badges={statusLabel(status)
             ? [
                   {

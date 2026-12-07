@@ -149,7 +149,6 @@
                 {title}
                 {dates}
                 venue=""
-                imageUrl={hackathon.logo}
                 {participantCount}
                 badges={heroBadges}
                 isPrivate={isPrivate(hackathon.visibility)}

@@ -94,14 +94,13 @@
              beside the field they are already looking at. -->
         <div class="flex flex-col items-start gap-2 pt-1 font-normal">
             {#if showImage}
-                <!-- The same component the public page and About draw with, at a
-                     smaller height cap. A 64px square box stood here saying "this
-                     is what will be shown", which was true of no shape but a
-                     square: a wide banner was boxed and a poster shrunk to a
-                     stamp, and neither looked like the page it was previewing.
-                     Kept in the tree while it loads rather than swapped in on
-                     success — the load *is* the check, so something has to be
-                     doing it, which is what the opacity is for. -->
+                <!-- The picture whole, at its own proportions, so the organiser
+                     can see it is the one they meant. A 64px square box stood
+                     here once: a wide banner was boxed and a poster shrunk to a
+                     stamp, and neither was recognisable. Kept in the tree
+                     while it loads rather than swapped in on success — the
+                     load *is* the check, so something has to be doing it,
+                     which is what the opacity is for. -->
                 <StoredImage
                     src={probed}
                     maxHeight="max-h-40"
@@ -117,12 +116,9 @@
                 {:else if showImage}
                     <!-- What this field can honestly claim: the address loads, and
                          this is the picture it loads. Not "this is what will be
-                         shown" — that is a promise about a page, and it only held
-                         where the page draws with `StoredImage` too. A project's
-                         image is still cropped to a round thumbnail, so the
-                         sentence was false there. The page-level claim belongs to
-                         the preview on Manage Public Page, which is an actual
-                         rendering of the page. -->
+                         shown" — that is a promise about a page, and no page draws
+                         it like this: a hackathon's logo is a small icon in the
+                         lists, and a project's image a round thumbnail. -->
                     <span class="text-ink-2">The link works — this is the picture.</span>
                 {:else}
                     <!-- Two separate claims, so two lines: the first is

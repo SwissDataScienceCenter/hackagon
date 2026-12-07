@@ -3,7 +3,6 @@
     import { resolve } from '$app/paths';
     import { Calendar, MapPin, Users } from 'lucide-svelte';
     import Lock from 'lucide-svelte/icons/lock';
-    import StoredImage from './StoredImage.svelte';
 
     // One hero, two densities — not two heroes that happen to sit above the same
     // hackathon. A visitor and a member see the same elements in the same order,
@@ -21,7 +20,6 @@
         breadcrumbs = [],
         dates,
         venue,
-        imageUrl,
         badges = [],
         isPrivate = false,
         participantCount,
@@ -35,7 +33,6 @@
         breadcrumbs?: { label: string; href: string }[];
         dates?: string;
         venue?: string;
-        imageUrl?: string;
         /**
          * `icon` is optional and only the membership chip uses one: it is the one
          * chip that says something about the reader rather than about the
@@ -69,9 +66,9 @@
 </script>
 
 <!--
-  The hackathon's picture is shown, not used as wallpaper. Drawn by `StoredImage`
-  at its own proportions, exactly as the member's About page and the organiser's
-  preview draw it — one field, one appearance, wherever the reader meets it.
+  No picture. A hackathon has one image, and it is the icon beside the name in
+  the hackathon lists. An icon and a page banner want different pictures, so the
+  hero draws none until a hackathon can hold a second one.
 -->
 <section
     class="flex flex-col gap-4 {compact
@@ -90,13 +87,6 @@
             {/each}
         </nav>
     {/if}
-
-    <StoredImage
-        src={imageUrl}
-        alt={title}
-        maxHeight={compact ? 'max-h-24' : 'max-h-64'}
-        class={compact ? 'shrink-0' : 'max-w-3xl'}
-    />
 
     {#if badges.length > 0}
         <div class="flex flex-wrap gap-1.5 {compact ? '' : 'justify-center'}">
