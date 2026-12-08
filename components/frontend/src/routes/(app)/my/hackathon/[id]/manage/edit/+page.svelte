@@ -1,7 +1,9 @@
 <script lang="ts">
+    import { enhance } from '$app/forms';
     import { resolve } from '$app/paths';
     import ImageUrlField from '$lib/components/forms/ImageUrlField.svelte';
     import MarkdownEditor from '$lib/components/forms/MarkdownEditor.svelte';
+    import SaveBar from '$lib/components/forms/SaveBar.svelte';
     import PublicHackathonView from '$lib/components/hackathon/PublicHackathonView.svelte';
     import InfoButton from '$lib/components/layout/InfoButton.svelte';
     import { fromEventDateTime, toEventDateTime } from '$lib/utils/eventTime';
@@ -24,12 +26,8 @@
     // letting someone clear the fields and believe it worked.
     const hasDates = $derived(Boolean(hackathon.startsAt || hackathon.endsAt));
 
-    // Every field the public page reads, held here so the preview beside the
-    // form can be driven by what is typed rather than by what was last saved.
-    // The inputs keep their `name` attributes and the form still posts normally
-    // — this is a second reader of the same controls, not a replacement for
-    // them.
-    let draft = $state({
+    // What the fields start from, and what "unsaved" is measured against.
+    const baseline = $derived({
         name: hackathon.name,
         visibility: hackathon.visibility === PRIVATE ? 'private' : 'public',
         startsAt: toEventDateTime(hackathon.startsAt),
@@ -38,7 +36,65 @@
         description: hackathon.description ?? '',
     });
 
-    const isPublic = $derived(draft.visibility === 'public');
+    // Every field the public page reads, held here so the preview beside the
+    // form can be driven by what is typed rather than by what was last saved.
+    // The inputs keep their `name` attributes and the form still posts them —
+    // this is a second reader of the same controls, not a replacement for them.
+    // Writable deriveds, one per field as on the submission form (a derived
+    // object would not see its fields being typed into): typing overrides
+    // them, and a successful save re-runs the layout's load, hands in a new
+    // hackathon and so resets them. A failed save hands in nothing new, and
+    // what was typed stays for another try.
+    let name = $derived(baseline.name);
+    let visibility = $derived(baseline.visibility);
+    let startsAt = $derived(baseline.startsAt);
+    let endsAt = $derived(baseline.endsAt);
+    let logo = $derived(baseline.logo);
+    let description = $derived(baseline.description);
+
+    function discard() {
+        name = baseline.name;
+        visibility = baseline.visibility;
+        startsAt = baseline.startsAt;
+        endsAt = baseline.endsAt;
+        logo = baseline.logo;
+        description = baseline.description;
+    }
+
+    // Name is trimmed, as the action trims it, so a stray space is not a change.
+    const changed = $derived({
+        name: name.trim() !== baseline.name.trim(),
+        visibility: visibility !== baseline.visibility,
+        startsAt: startsAt !== baseline.startsAt,
+        endsAt: endsAt !== baseline.endsAt,
+        logo: logo !== baseline.logo,
+        description: description !== baseline.description,
+    });
+
+    // "Name, Description": what Save would write.
+    const summary = $derived(
+        [
+            changed.name && 'Name',
+            changed.visibility && 'Visibility',
+            changed.startsAt && 'Start',
+            changed.endsAt && 'End',
+            changed.logo && 'Logo',
+            changed.description && 'Description',
+        ]
+            .filter((label) => label !== false)
+            .join(', '),
+    );
+
+    let pending = $state(false);
+
+    /** Each field is tinted while it differs from what is saved, in the bar's
+     *  warning color; the padding is there either way, so the tint does not
+     *  move it. */
+    const tint = (unsaved: boolean) =>
+        `-mx-2 rounded-field px-2 py-1.5 ${unsaved ? 'bg-warning/10' : ''}`;
+    const unsavedTitle = (unsaved: boolean) => (unsaved ? 'Changed — not saved yet' : undefined);
+
+    const isPublic = $derived(visibility === 'public');
 </script>
 
 <!--
@@ -69,131 +125,174 @@
         </div>
     </div>
 
-    <div class="grid gap-8 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:items-start">
-        <!-- Server-side validation only: every rule here is one the action repeats,
-             and the action is what the backend actually sees. -->
-        <form method="POST" action="?/edit" class="flex w-full flex-col gap-6">
-            {#if form?.message}
-                <p class="m-0 text-xs text-danger-ink" role="alert">{form.message}</p>
-            {/if}
+    <!-- Server-side validation only: every rule here is one the action repeats,
+         and the action is what the backend actually sees. Enhanced, so saving
+         stays on the page: the load re-runs and the bar goes quiet. Around both
+         columns, so the bar spans the page as it does on Manage Teams; the
+         preview inside it is inert and posts nothing. -->
+    <form
+        method="POST"
+        action="?/edit"
+        class="flex flex-col gap-6"
+        use:enhance={() => {
+            pending = true;
+            return async ({ update }) => {
+                // Not reset: a reset would put back the values the page was
+                // loaded with, not what was typed.
+                await update({ reset: false });
+                pending = false;
+            };
+        }}
+    >
+        <!-- Solid Save, the page's one solid accent: saving is what it is for. -->
+        <SaveBar
+            {summary}
+            {pending}
+            error={form?.message}
+            onDiscard={discard}
+        />
 
-            <div class="grid gap-4 sm:grid-cols-2">
-                <label class="field-label sm:col-span-2">
-                    Name
-                    <input
-                        type="text"
-                        name="name"
-                        required
-                        minlength="3"
-                        maxlength="255"
-                        bind:value={draft.name}
-                        class="field"
-                    />
-                </label>
-
-                <fieldset class="m-0 flex flex-col gap-1 border-0 p-0 sm:col-span-2">
-                    <legend class="mb-1 p-0 text-xs font-semibold text-ink-3">Visibility</legend>
-                    <label class="flex items-center gap-2 text-xs text-ink">
+        <div class="grid gap-8 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:items-start">
+            <div class="flex w-full flex-col gap-6" class:opacity-60={pending}>
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <label
+                        class="field-label sm:col-span-2 {tint(changed.name)}"
+                        title={unsavedTitle(changed.name)}
+                    >
+                        Name
                         <input
-                            type="radio"
-                            name="visibility"
-                            value="public"
-                            bind:group={draft.visibility}
+                            type="text"
+                            name="name"
+                            required
+                            minlength="3"
+                            maxlength="255"
+                            bind:value={name}
+                            class="field"
                         />
-                        Public — anyone can see it and ask to join
                     </label>
-                    <label class="flex items-center gap-2 text-xs text-ink">
+
+                    <div
+                        class="sm:col-span-2 {tint(changed.visibility)}"
+                        title={unsavedTitle(changed.visibility)}
+                    >
+                        <fieldset class="m-0 flex flex-col gap-1 border-0 p-0">
+                            <legend class="mb-1 p-0 text-xs font-semibold text-ink-3">
+                                Visibility
+                            </legend>
+                            <label class="flex items-center gap-2 text-xs text-ink">
+                                <input
+                                    type="radio"
+                                    name="visibility"
+                                    value="public"
+                                    bind:group={visibility}
+                                />
+                                Public — anyone can see it and ask to join
+                            </label>
+                            <label class="flex items-center gap-2 text-xs text-ink">
+                                <input
+                                    type="radio"
+                                    name="visibility"
+                                    value="private"
+                                    bind:group={visibility}
+                                />
+                                Private — only people you give access to
+                            </label>
+                        </fieldset>
+                    </div>
+
+                    <label
+                        class="field-label {tint(changed.startsAt)}"
+                        title={unsavedTitle(changed.startsAt)}
+                    >
+                        Starts at, Zurich time (optional)
                         <input
-                            type="radio"
-                            name="visibility"
-                            value="private"
-                            bind:group={draft.visibility}
+                            type="datetime-local"
+                            name="startsAt"
+                            bind:value={startsAt}
+                            class="field"
                         />
-                        Private — only people you give access to
                     </label>
-                </fieldset>
 
-                <label class="field-label">
-                    Starts at, Zurich time (optional)
-                    <input
-                        type="datetime-local"
-                        name="startsAt"
-                        bind:value={draft.startsAt}
-                        class="field"
+                    <label
+                        class="field-label {tint(changed.endsAt)}"
+                        title={unsavedTitle(changed.endsAt)}
+                    >
+                        Ends at, Zurich time (optional)
+                        <input
+                            type="datetime-local"
+                            name="endsAt"
+                            bind:value={endsAt}
+                            class="field"
+                        />
+                    </label>
+
+                    {#if hasDates}
+                        <p class="m-0 text-xs text-ink-3 sm:col-span-2">
+                            Dates can be changed but not removed.
+                        </p>
+                    {/if}
+
+                    <div
+                        class="sm:col-span-2 {tint(changed.logo)}"
+                        title={unsavedTitle(changed.logo)}
+                    >
+                        <ImageUrlField
+                            name="logo"
+                            label="Logo URL (optional)"
+                            bind:value={logo}
+                        />
+                    </div>
+                </div>
+
+                <!-- Last and full width: the only field with no natural size, and the
+                     one where the room is worth having for the source and its preview
+                     both. -->
+                <div
+                    class="field-label w-full {tint(changed.description)}"
+                    title={unsavedTitle(changed.description)}
+                >
+                    <label for="hackathon-description">Description (optional)</label>
+                    <MarkdownEditor
+                        id="hackathon-description"
+                        name="description"
+                        bind:value={description}
+                        rows={12}
+                        maxlength={10000}
+                        placeholder="What is this hackathon about?"
                     />
-                </label>
-
-                <label class="field-label">
-                    Ends at, Zurich time (optional)
-                    <input
-                        type="datetime-local"
-                        name="endsAt"
-                        bind:value={draft.endsAt}
-                        class="field"
-                    />
-                </label>
-
-                {#if hasDates}
-                    <p class="m-0 text-xs text-ink-3 sm:col-span-2">
-                        Dates can be changed but not removed.
-                    </p>
-                {/if}
-
-                <ImageUrlField
-                    name="logo"
-                    label="Logo URL (optional)"
-                    bind:value={draft.logo}
-                    class="sm:col-span-2"
-                />
+                </div>
             </div>
 
-            <!-- Last and full width: the only field with no natural size, and the one
-                 where the room is worth having for the source and its preview both. -->
-            <div class="field-label w-full">
-                <label for="hackathon-description">Description (optional)</label>
-                <MarkdownEditor
-                    id="hackathon-description"
-                    name="description"
-                    bind:value={draft.description}
-                    rows={12}
-                    maxlength={10000}
-                    placeholder="What is this hackathon about?"
-                />
-            </div>
+            <div class="flex min-w-0 flex-col gap-2 xl:sticky xl:top-6">
+                <!-- No link out to the live page: this *is* the live page, drawn by
+                     the component the public route renders. A link beside it would
+                     offer a second look at what is already on the screen. -->
+                <h2 class="m-0 text-section text-ink">What visitors see</h2>
 
-            <button type="submit" class="btn btn-sm btn-solid self-start">Save changes</button>
-        </form>
+                <!-- Said here rather than left to be discovered: everything below is
+                     drawn exactly as a visitor would see it, and for a private
+                     hackathon no visitor can reach it at all. -->
+                <p class="m-0 text-xs text-ink-3">
+                    {#if isPublic}
+                        Updates as you type. Nothing here is saved until you press Save.
+                    {:else}
+                        This hackathon is private, so nobody can reach this page yet — it
+                        is how it would look once you make it public.
+                    {/if}
+                </p>
 
-        <div class="flex min-w-0 flex-col gap-2 xl:sticky xl:top-6">
-            <!-- No link out to the live page: this *is* the live page, drawn by
-                 the component the public route renders. A link beside it would
-                 offer a second look at what is already on the screen. -->
-            <h2 class="m-0 text-section text-ink">What visitors see</h2>
-
-            <!-- Said here rather than left to be discovered: everything below is
-                 drawn exactly as a visitor would see it, and for a private
-                 hackathon no visitor can reach it at all. -->
-            <p class="m-0 text-xs text-ink-3">
-                {#if isPublic}
-                    Updates as you type. Nothing here is saved until you press Save
-                    changes.
-                {:else}
-                    This hackathon is private, so nobody can reach this page yet — it
-                    is how it would look once you make it public.
-                {/if}
-            </p>
-
-            <div class="card overflow-hidden">
-                <PublicHackathonView
-                    id={hackathon.id}
-                    name={draft.name}
-                    description={draft.description}
-                    startsAt={fromDateInputValue(draft.startsAt)}
-                    endsAt={fromDateInputValue(draft.endsAt)}
-                    status={hackathon.status}
-                    preview
-                />
+                <div class="card overflow-hidden">
+                    <PublicHackathonView
+                        id={hackathon.id}
+                        name={name}
+                        description={description}
+                        startsAt={fromDateInputValue(startsAt)}
+                        endsAt={fromDateInputValue(endsAt)}
+                        status={hackathon.status}
+                        preview
+                    />
+                </div>
             </div>
         </div>
-    </div>
+    </form>
 </div>
