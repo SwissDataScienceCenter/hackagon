@@ -43,6 +43,9 @@ written while it was being built. See [RELEASING.md](RELEASING.md).
   scroll.
 - On `Manage Public Page`, the preview beside the form now stays fully in view
   below the save bar while you scroll. A long preview scrolls on its own.
+- The forms for adding, editing and deleting a hackathon's pages under
+  `Manage Pages` are styled like the rest of the app again. Their fields and
+  buttons had lost their styling.
 
 - Owners no longer see `Teams` or `Our submission` in a hackathon's participant
   section while `See team assignments` is off. That section now shows them
