@@ -27,12 +27,29 @@ const baselineVersion int64 = 20261204153111
 // baselineTable is a table of the baseline.
 const baselineTable = "hackathons"
 
+// Waiting for the migration lock: retry every second, for up to 5 minutes.
+// Whoever holds it usually releases it within milliseconds, when nothing is
+// pending.
+const (
+	lockRetrySeconds = 1
+	lockRetries      = 300
+)
+
 // Migrate applies the migrations that are not in the database yet, in order,
 // and returns what it applied.
 //
 // If the tables already exist but the goose table is not there yet, we consider
 // the baseline as adopted without running it.
-func Migrate(ctx context.Context, db *sql.DB) (_ []*goose.MigrationResult, err error) {
+func Migrate(ctx context.Context, db *sql.DB) ([]*goose.MigrationResult, error) {
+	results, err := migrate(ctx, db)
+	if err != nil {
+		err = fmt.Errorf("database migrations: %w", err)
+	}
+
+	return results, err
+}
+
+func migrate(ctx context.Context, db *sql.DB) (_ []*goose.MigrationResult, err error) {
 	fsys, err := fs.Sub(migrations, "migrations")
 	if err != nil {
 		return nil, err
@@ -43,49 +60,41 @@ func Migrate(ctx context.Context, db *sql.DB) (_ []*goose.MigrationResult, err e
 		return nil, err
 	}
 	if len(baseline) != 1 {
-		return nil, fmt.Errorf(
-			"database migrations: no migration has the baseline version %d",
-			baselineVersion,
-		)
+		return nil, fmt.Errorf("no migration has the baseline version %d", baselineVersion)
 	}
 
 	provider, err := goose.NewProvider(goose.DialectPostgres, db, fsys)
 	if err != nil {
-		return nil, fmt.Errorf("database migrations: %w", err)
+		return nil, err
 	}
 
 	conn, err := db.Conn(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("database migrations: %w", err)
+		return nil, err
 	}
 	defer func() {
 		err = errors.Join(err, conn.Close())
 	}()
 
-	locker, err := lock.NewPostgresSessionLocker()
+	locker, err := lock.NewPostgresSessionLocker(lock.WithLockTimeout(lockRetrySeconds, lockRetries))
 	if err != nil {
 		return nil, err
 	}
 	if e := locker.SessionLock(ctx, conn); e != nil {
-		return nil, fmt.Errorf("database migrations: lock: %w", e)
+		return nil, fmt.Errorf("lock: %w", e)
 	}
 	defer func() {
 		e := locker.SessionUnlock(context.WithoutCancel(ctx), conn)
 		if e != nil {
-			err = errors.Join(err, fmt.Errorf("database migrations: unlock: %w", e))
+			err = errors.Join(err, fmt.Errorf("unlock: %w", e))
 		}
 	}()
 
 	if e := adopt(ctx, db); e != nil {
-		return nil, fmt.Errorf("database migrations: adopt: %w", e)
+		return nil, fmt.Errorf("adopt: %w", e)
 	}
 
-	results, err := provider.Up(ctx)
-	if err != nil {
-		return results, fmt.Errorf("database migrations: %w", err)
-	}
-
-	return results, nil
+	return provider.Up(ctx)
 }
 
 // adopt records the baseline as applied if the database has the tables of the

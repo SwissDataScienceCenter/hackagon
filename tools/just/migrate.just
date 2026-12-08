@@ -35,8 +35,7 @@ help:
 
 # Write a new migration for the changes in db schema, e.g. `just migrate::diff add_team_size`.
 [group('migrate')]
-diff name:
-    "{{just_executable()}}" --justfile "{{source_file()}}" write "{{migrations_dir}}" "{{name}}"
+diff name: (write migrations_dir name)
 
 # Rewrite `atlas.sum` after editing a migration by hand.
 [group('migrate')]
@@ -50,14 +49,10 @@ check:
     set -euo pipefail
     copy=$(mktemp -d)
     trap 'rm -rf "$copy"' EXIT
-    if [ -d "{{migrations_dir}}" ]; then
-        cp -R "{{migrations_dir}}/." "$copy/"
-    fi
-
-    before=$(ls -A "$copy")
+    cp -R "{{migrations_dir}}/." "$copy/"
 
     "{{just_executable()}}" --justfile "{{source_file()}}" write "$copy" ci_check
-    if [ "$(ls -A "$copy")" != "$before" ]; then
+    if [ "$(ls -A "$copy")" != "$(ls -A "{{migrations_dir}}")" ]; then
         echo "ERROR: A migration is missing. Run 'just migrate::diff <name>'." >&2
         exit 1
     fi
