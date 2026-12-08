@@ -87,6 +87,16 @@
 
     let pending = $state(false);
 
+    /** The sticky save bar's height, so the preview can stick below it. */
+    let saveBarHeight = $state(0);
+    /**
+     * Where the preview sticks, from xl up: below the hackathon's own bars
+     * (`--sticky-top`, from the layout) and the save bar, with a little air,
+     * as Unassigned does on Manage Teams. At a fixed 1.5rem it slid under all
+     * three while the form was scrolled.
+     */
+    const previewTop = $derived(`calc(var(--sticky-top) + ${saveBarHeight}px + 0.5rem)`);
+
     /** Each field is tinted while it differs from what is saved, in the bar's
      *  warning color; the padding is there either way, so the tint does not
      *  move it. */
@@ -146,6 +156,7 @@
     >
         <!-- Solid Save, the page's one solid accent: saving is what it is for. -->
         <SaveBar
+            bind:height={saveBarHeight}
             {summary}
             {pending}
             error={form?.message}
@@ -263,7 +274,14 @@
                 </div>
             </div>
 
-            <div class="flex min-w-0 flex-col gap-2 xl:sticky xl:top-6">
+            <!-- Capped at what is left of the window below `previewTop`, with the
+                 page itself scrolling inside: a sticky box taller than the window
+                 keeps its bottom out of reach until the form runs out. -->
+            <div
+                class="flex min-w-0 flex-col gap-2 xl:sticky xl:top-[var(--preview-top)]
+                       xl:max-h-[calc(100vh_-_var(--preview-top)_-_1rem)]"
+                style:--preview-top={previewTop}
+            >
                 <!-- No link out to the live page: this *is* the live page, drawn by
                      the component the public route renders. A link beside it would
                      offer a second look at what is already on the screen. -->
@@ -281,7 +299,7 @@
                     {/if}
                 </p>
 
-                <div class="card overflow-hidden">
+                <div class="card min-h-0 overflow-hidden xl:overflow-y-auto">
                     <PublicHackathonView
                         id={hackathon.id}
                         name={name}
