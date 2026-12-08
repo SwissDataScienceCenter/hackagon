@@ -59,12 +59,14 @@ api/proto/
 components/backend/
 ├── cmd/service/main.go           # entrypoint: config, migrate, service.NewServer
 ├── cmd/seed/main.go              # populates DB with dev data (README inside)
+├── cmd/migrations/main.go        # writes migrations from db/schema (just migrate::*)
 ├── db/schema/*.go                # DB schema (source of truth — hand-written)
 ├── ent/**                        # generated ORM code (do not edit)
 ├── internal/service/server.go    # builds the gRPC server, REGISTERS all services
 ├── internal/service/*.go         # gRPC handlers (one file per service)
 ├── internal/middleware/rbac.go   # casbin enforcer
 ├── internal/logx/logx.go         # slog setup + Fatal helper
+├── internal/db/migrations/*.sql  # migrations, applied at startup (never edit a shipped one)
 └── Schema.md                     # human-readable DB reference (auto-generated)
 components/frontend/              # SvelteKit; generated gRPC clients under src/lib/server/grpc/generated/
 docs/                             # user documentation: Sphinx + Markdown (MyST), one guide per role, under src/
@@ -87,11 +89,14 @@ Recipes are **namespaced modules** (`tools/just/*.just`), addressed with `::`.
 just start              # sync deps + start the whole stack, then attach
 just down               # stop everything
 just api-change         # regen proto stubs, then start   (after *.proto edits)
-just schema-change      # regen ent + Schema.md, then start (after db/schema edits)
+just schema-change      # regen ent + Schema.md, reset the db, then start (after migrate::diff)
 just changes [ref]      # classify a diff and tell you which of the three to run
 
 just codegen::proto     # buf generate — wipes codegen dirs first (prevents stale shadowing)
 just codegen::db-schema # ent codegen + Schema.md
+just migrate::diff <name>  # write the migration for a db/schema change (one per pull request)
+just migrate::hash      # rewrite atlas.sum after editing a migration by hand
+just migrate::check     # fail if a migration is missing or atlas.sum is wrong
 just db::seed           # populate dev hackathons, users, projects (see cmd/seed/README.md)
 just db::psql / db::summary
 just clean::state       # wipe postgres + keycloak state

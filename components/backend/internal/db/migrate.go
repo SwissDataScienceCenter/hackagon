@@ -63,7 +63,9 @@ func migrate(ctx context.Context, db *sql.DB) (_ []*goose.MigrationResult, err e
 		return nil, fmt.Errorf("no migration has the baseline version %d", baselineVersion)
 	}
 
-	provider, err := goose.NewProvider(goose.DialectPostgres, db, fsys)
+	provider, err := goose.NewProvider(
+		goose.DialectPostgres, db, fsys, goose.WithAllowOutofOrder(true),
+	)
 	if err != nil {
 		return nil, err
 	}
