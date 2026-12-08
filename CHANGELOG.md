@@ -41,6 +41,8 @@ written while it was being built. See [RELEASING.md](RELEASING.md).
 - Inside a hackathon, the save bar on `Manage Teams`, `Settings` and the
   submission form no longer hides behind the hackathon's name bar when you
   scroll.
+- On `Manage Public Page`, the preview beside the form now stays fully in view
+  below the save bar while you scroll. A long preview scrolls on its own.
 
 - Owners no longer see `Teams` or `Our submission` in a hackathon's participant
   section while `See team assignments` is off. That section now shows them
