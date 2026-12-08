@@ -21,12 +21,12 @@
     <div class="flex flex-col gap-1">
         <a
             href={resolve(`/my/hackathon/${data.hackathonId}/pages`)}
-            class="w-fit text-xs font-semibold text-primary-700-300 no-underline hover:underline"
+            class="w-fit text-xs font-semibold text-accent-ink no-underline hover:underline"
         >
             &larr; Back to pages
         </a>
-        <h1 class="m-0 text-lg font-bold text-surface-950-50">New Page</h1>
-        <p class="m-0 text-xs text-surface-500">
+        <h1 class="m-0 text-title text-ink">New Page</h1>
+        <p class="m-0 text-xs text-ink-3">
             Visible pages appear in the sidebar for every participant as soon as they're
             saved.
         </p>
