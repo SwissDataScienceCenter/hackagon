@@ -25,7 +25,13 @@ func Open(ctx context.Context, connStr string, opts ...ent.Option) (*ent.Client,
 		return nil, errors.Join(err, pool.Close())
 	}
 	for _, r := range results {
-		slog.Info("applied database migration", "file", r.Source.Path, "duration", r.Duration.String())
+		slog.Info(
+			"applied database migration",
+			"file",
+			r.Source.Path,
+			"duration",
+			r.Duration.String(),
+		)
 	}
 
 	opts = append(opts, ent.Driver(entsql.OpenDB(dialect.Postgres, pool)))

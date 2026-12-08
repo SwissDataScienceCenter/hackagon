@@ -76,7 +76,9 @@ func migrate(ctx context.Context, db *sql.DB) (_ []*goose.MigrationResult, err e
 		err = errors.Join(err, conn.Close())
 	}()
 
-	locker, err := lock.NewPostgresSessionLocker(lock.WithLockTimeout(lockRetrySeconds, lockRetries))
+	locker, err := lock.NewPostgresSessionLocker(
+		lock.WithLockTimeout(lockRetrySeconds, lockRetries),
+	)
 	if err != nil {
 		return nil, err
 	}
