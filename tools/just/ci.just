@@ -20,6 +20,14 @@ codegen-check:
         git diff --stat && \
         git diff --exit-code"
 
+# Fail if db/schema changed without a migration, or if `atlas.sum` is wrong.
+# Uses the `default` shell, which has Go and the PostgreSQL server binaries
+# that `migrate::check` starts a temporary database with.
+[no-cd]
+[group('ci')]
+migrate-check:
+    just nix::develop default just migrate::check
+
 # Run all CI checks locally in sequence (stages 2–6).
 # Can be called from inside a direnv-managed shell — direnv will be
 # disabled automatically and re-enabled on exit.
@@ -60,6 +68,7 @@ all:
 
     stages=(
         "codegen   | just ci::codegen-check"
+        "migrate   | just ci::migrate-check"
         "format    | just ci::run just check::format"
         "lint      | just ci::run bash -c 'just check::lint -c backend && just check::lint -c frontend'"
         "version   | just ci::run just version::check"
