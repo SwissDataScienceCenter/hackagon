@@ -33,7 +33,8 @@ const (
 )
 
 // SetupFreshTestDB creates a fresh in-memory SQLite database for each test.
-// The database is created with auto-migrate schema enabled.
+//
+// Its schema comes from ent's auto-migrate directly.
 func SetupFreshTestDB(cfg *config.Config) *ent.Client {
 	// Open SQLite in-memory database (non-shared for test isolation)
 	dbClient, err := ent.Open("sqlite3", cfg.ConnectionStr())

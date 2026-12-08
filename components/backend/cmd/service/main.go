@@ -13,6 +13,7 @@ import (
 	_ "github.com/swissdatasciencecenter/hackagon/components/backend/ent/runtime" // registers schema hooks and default values
 	"github.com/swissdatasciencecenter/hackagon/components/backend/ent/user"
 	"github.com/swissdatasciencecenter/hackagon/components/backend/internal/config"
+	"github.com/swissdatasciencecenter/hackagon/components/backend/internal/db"
 	"github.com/swissdatasciencecenter/hackagon/components/backend/internal/logx"
 	"github.com/swissdatasciencecenter/hackagon/components/backend/internal/migrate"
 	"github.com/swissdatasciencecenter/hackagon/components/backend/internal/service"
@@ -54,21 +55,18 @@ func main() {
 	logx.Setup(cfg.Logging.Level)
 
 	slog.Info("starting backend service")
-	// migrate database
-	dbClient, err := ent.Open(
-		"postgres",
+	ctx := context.Background()
+	dbClient, err := db.Open(
+		ctx,
 		cfg.ConnectionStr(),
 		ent.Log(func(a ...any) { slog.Debug("ent", "msg", fmt.Sprint(a...)) }),
 	)
 	if err != nil {
 		logx.Fatal("open database", "err", err)
 	}
-
 	defer dbClient.Close()
-	if err := dbClient.Schema.Create(context.Background()); err != nil {
-		logx.Fatal("create schema", "err", err)
-	}
-	if err := seedAdminUser(context.Background(), dbClient, cfg); err != nil {
+
+	if err := seedAdminUser(ctx, dbClient, cfg); err != nil {
 		logx.Fatal("seed admin user", "err", err)
 	}
 
@@ -81,13 +79,13 @@ func main() {
 
 	// After NewServer, which builds the enforcer, and before Serve, so no
 	// request is answered against a half-migrated policy table.
-	if err := migrate.Run(context.Background(), dbClient, enforcer); err != nil {
+	if err := migrate.Run(ctx, dbClient, enforcer); err != nil {
 		logx.Fatal("run migrations", "err", err)
 	}
 
 	// Listen
 	lc := net.ListenConfig{} //nolint:exhaustruct_v5 // all fields optional
-	lis, err := lc.Listen(context.Background(), "tcp", fmt.Sprintf(":%s", cfg.Server.Port))
+	lis, err := lc.Listen(ctx, "tcp", fmt.Sprintf(":%s", cfg.Server.Port))
 	if err != nil {
 		logx.Fatal("listen", "err", err)
 	}

@@ -13,6 +13,7 @@ import (
 	"github.com/swissdatasciencecenter/hackagon/components/backend/ent/hackathon"
 	_ "github.com/swissdatasciencecenter/hackagon/components/backend/ent/runtime"
 	"github.com/swissdatasciencecenter/hackagon/components/backend/internal/config"
+	"github.com/swissdatasciencecenter/hackagon/components/backend/internal/db"
 	"github.com/swissdatasciencecenter/hackagon/components/backend/internal/logx"
 )
 
@@ -72,19 +73,15 @@ func main() {
 	}
 	logx.Setup(cfg.Logging.Level)
 
-	db, err := ent.Open("postgres", cfg.ConnectionStr())
+	ctx := context.Background()
+
+	client, err := db.Open(ctx, cfg.ConnectionStr())
 	if err != nil {
 		logx.Fatal("open db", "err", err)
 	}
-	defer db.Close()
+	defer client.Close()
 
-	ctx := context.Background()
-
-	if err := db.Schema.Create(ctx); err != nil {
-		logx.Fatal("migrate schema", "err", err)
-	}
-
-	switch present, err := seededHackathons(ctx, db); {
+	switch present, err := seededHackathons(ctx, client); {
 	case err != nil:
 		logx.Fatal("check for existing seed data", "err", err)
 	case len(present) == len(seededHackathonNames()):
@@ -101,7 +98,7 @@ func main() {
 		)
 	}
 
-	if err := seedAll(ctx, db, cfg); err != nil {
+	if err := seedAll(ctx, client, cfg); err != nil {
 		logx.Fatal("seed", "err", err)
 	}
 	slog.Info("seed complete")
