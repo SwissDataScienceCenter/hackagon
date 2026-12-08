@@ -24,4 +24,7 @@ The hackathon's own pages, such as rules or a schedule. It shows:
   {guilabel}`Content` in Markdown. Tick {guilabel}`Visible to participants` to
   show it.
 - Visible pages appear in every participant's menu.
+- On a page's edit form, nothing is stored until you click {guilabel}`Save`.
+  Click {guilabel}`Discard` to drop your changes. You stay on the form after
+  saving.
 - Click {guilabel}`Delete this page` on a page's edit form to remove it.

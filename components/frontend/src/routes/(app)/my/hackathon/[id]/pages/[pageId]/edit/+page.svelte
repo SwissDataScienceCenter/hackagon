@@ -5,11 +5,6 @@
 
     let { data, form }: { data: PageData; form: ActionData } = $props();
 
-    // Unresolved: `PageForm` calls `resolve()` at its own anchor, and the back
-    // link below resolves a literal inline — extracting a resolved string would
-    // widen it past the route-literal type `resolve()` expects.
-    const backHref = $derived(`/my/hackathon/${data.hackathonId}/pages`);
-
     // Two-step rather than `confirm()`: a native dialog is unstyleable, invisible
     // to the tests, and blocks the thread. Mirrors the same pattern on the
     // timeline's phase delete.
@@ -26,11 +21,11 @@
         </a>
         <h1 class="m-0 text-title text-ink">Edit Page</h1>
         <p class="m-0 text-xs text-ink-3">
-            Changes are visible to participants immediately.
+            Saved changes are visible to participants immediately.
         </p>
     </div>
 
-    <PageForm page={data.page} cancelHref={backHref} submitLabel="Save changes" message={form?.message} />
+    <PageForm page={data.page} editing message={form?.message} />
 
     <div class="flex flex-col gap-2 border-t border-line pt-6">
         <h2 class="m-0 meta">Delete this page</h2>
