@@ -32,6 +32,9 @@ written while it was being built. See [RELEASING.md](RELEASING.md).
 - `Manage Public Page` saves like `Manage Teams`. A bar at the top lists what
   you changed and offers `Save` and `Discard`, and you are asked before leaving
   with unsaved changes. Saving keeps you on the page.
+- Editing a page under `Manage Pages` works the same way. A bar at the top lists
+  what you changed and offers `Save` and `Discard`, and saving keeps you on the
+  page.
 
 ### Fixed
 
