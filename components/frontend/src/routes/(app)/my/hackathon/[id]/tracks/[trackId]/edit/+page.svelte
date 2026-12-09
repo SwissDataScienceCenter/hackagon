@@ -6,11 +6,6 @@
 
     let { data, form }: { data: PageData; form: ActionData } = $props();
 
-    // Unresolved: `TrackForm` calls `resolve()` at its own anchor, and the back
-    // link below resolves a literal inline — extracting a resolved string would
-    // widen it past the route-literal type `resolve()` expects.
-    const backHref = $derived(`/my/hackathon/${data.hackathonId}/tracks`);
-
     // Two-step rather than `confirm()`: a native dialog is unstyleable, invisible
     // to the tests, and blocks the thread. Matches the timeline phase's delete.
     let confirming = $state(false);
@@ -30,7 +25,7 @@
         </div>
     </div>
 
-    <TrackForm track={data.track} cancelHref={backHref} submitLabel="Save changes" message={form?.message} />
+    <TrackForm track={data.track} editing message={form?.message} />
 
     <div class="flex flex-col gap-2 border-t border-line pt-6">
         <h2 class="m-0 meta">Delete this track</h2>

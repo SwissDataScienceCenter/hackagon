@@ -94,7 +94,8 @@ export const actions: Actions = {
       throw e
     }
 
-    redirect(303, resolve(`/my/hackathon/${event.params.id}/tracks`))
+    // Stays on the page: the load re-runs, the fields reset to what is now
+    // stored and the save bar goes quiet, as on Manage Pages.
   },
 
   delete: async (event) => {

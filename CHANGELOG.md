@@ -35,6 +35,7 @@ written while it was being built. See [RELEASING.md](RELEASING.md).
 - Editing a page under `Manage Pages` works the same way. A bar at the top lists
   what you changed and offers `Save` and `Discard`, and saving keeps you on the
   page.
+- Editing a track under `Manage Tracks` works the same way too.
 
 ### Fixed
 
