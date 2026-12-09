@@ -27,5 +27,8 @@ Hackathons without tracks are perfectly fine. Add the first one on
 ## A track
 
 - Click {guilabel}`New track` and enter a name and description.
+- On a track's edit form, nothing is stored until you click {guilabel}`Save`.
+  Click {guilabel}`Discard` to drop your changes. You stay on the form after
+  saving.
 - Click {guilabel}`Delete this track` to remove it. Its projects stay, without a
   track.
