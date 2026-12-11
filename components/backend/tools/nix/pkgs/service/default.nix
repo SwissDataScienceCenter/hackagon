@@ -21,7 +21,7 @@ cnLib.build.buildGoModule {
   ];
 
   target = "service";
-  vendorHash = "sha256-BLWQWMH6k+H/BHkyZaggyzjcYaYUKzib9aGB24jaBXk=";
+  vendorHash = "sha256-2r6Q7jG9h7QACftxM1Pfw/9siPT0CSJJqxI6Ra9iGPY=";
 
   meta = {
     description = compName;
