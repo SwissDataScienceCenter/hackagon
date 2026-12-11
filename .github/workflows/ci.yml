@@ -63,6 +63,10 @@ jobs:
       - name: Verify generated code is in sync
         run: just ci::codegen-check
 
+      # A change to db/schema needs a migration in the same pull request.
+      - name: Verify migrations are in sync with the schema
+        run: just ci::migrate-check
+
       - name: Format check
         run: just ci::run just check::format
 

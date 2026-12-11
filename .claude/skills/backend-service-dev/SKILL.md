@@ -210,3 +210,11 @@ have been partly fixed without the ticket being updated.
 - Don't skip the casbin check on a mutation handler.
 - `db/schema/*.go` is the hand-written source of truth; `ent/**` and `Schema.md`
   are generated from it.
+- Don't change `db/schema` without a migration. Run `just codegen::db-schema`,
+  then `just migrate::diff <name>`, then `just schema-change`. The database is
+  built only from the migrations, so without one the new columns are missing,
+  locally too.
+- Don't add a second migration to a pull request. To change the schema again,
+  delete the branch's migration and run `just migrate::diff` again.
+- Don't edit a migration that has shipped: databases that ran it won't run it
+  again. Write a new one.

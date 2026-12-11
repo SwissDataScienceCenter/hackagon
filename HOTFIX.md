@@ -26,6 +26,9 @@ hotfix tags.
 
 Make the fix on a `hotfix/some-fix` branch and also add a changelog entry.
 
+If a hotfix changes the database schema, bring its migration to `main` unchanged
+(same file name). If `atlas.sum` conflicts, run `just migrate::hash`.
+
 ### Test the hotfix
 
 Consider that the db schema might have changed and that you have to reset the db

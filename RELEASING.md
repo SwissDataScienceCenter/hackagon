@@ -91,6 +91,15 @@ Nothing merged to `main` can reach prod. It changes only when someone bumps
 While a hackathon is running on prod, install nothing there except
 [hotfixes](HOTFIX.md) in case the event needs them.
 
+### Database migrations
+
+The backend applies new database migrations when it starts, before it serves
+anything. Pods that start at the same time wait for each other.
+
+Rolling back to an older image does not undo a migration. An image from 0.13.x
+or older recreates missing tables and columns at startup, so a column dropped by
+a migration comes back, empty.
+
 ## Three version numbers
 
 Two of them are the app, one is the chart, and they move independently. Read
